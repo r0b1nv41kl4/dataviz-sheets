@@ -10,12 +10,23 @@ function readings(sheet, metric) {
     }));
 }
 
-function draw(id, type, unit, datasets) {
+// function draw(id, type, unit, datasets) {
+//   new Chart(document.getElementById(id), {
+//     type,
+//     data: { datasets },
+//     options: {
+//       parsing: { xAxisKey: 'date', yAxisKey: 'value' },
+//       scales: { y: { beginAtZero: true, title: { display: true, text: unit } } },
+//     },
+//   });
+// }
+
+function draw(id, type, unit, datasets, xAxisKey = 'date') {
   new Chart(document.getElementById(id), {
     type,
     data: { datasets },
     options: {
-      parsing: { xAxisKey: 'date', yAxisKey: 'value' },
+      parsing: { xAxisKey, yAxisKey: 'value' },
       scales: { y: { beginAtZero: true, title: { display: true, text: unit } } },
     },
   });
@@ -61,6 +72,43 @@ for (const sheet of sheets) {
     if (value !== null) stepsByDate.get(date).push(value);
   }
 }
+  const screenTimeByDate = new Map();
+for (const sheet of sheets) {
+  for (const { date, value } of readings(sheet, 'screen_total_min')) {
+    if (!screenTimeByDate.has(date)) screenTimeByDate.set(date, []);
+    if (value !== null) screenTimeByDate.get(date).push(value);
+  }
+}
+
+const averageMinutes = [...screenTimeByDate]
+  .sort(([a], [b]) => a.localeCompare(b))
+  .map(([date, values]) => ({
+    date,
+    value: values.length
+      ? values.reduce((sum, minutes) => sum + minutes, 0) / values.length
+      : null,
+  }));
+
+draw('all-avg-minutes', 'line', 'Minutes', [
+  { label: 'Average per participant', data: averageMinutes },
+]);
+
+  const participantAverages = sheets.map(sheet => {
+  const values = readings(sheet, 'screen_total_min')
+    .map(point => point.value)
+    .filter(value => value !== null);
+
+  return {
+    participant: sheet.name,
+    value: values.length
+      ? values.reduce((sum, minutes) => sum + minutes, 0) / values.length
+      : null,
+  };
+});
+
+draw('participant-avg-minutes', 'bar', 'Average minutes per day', [
+  { label: 'Average screen time', data: participantAverages },
+], 'participant');
 }
 
 drawCharts().catch(error => {
