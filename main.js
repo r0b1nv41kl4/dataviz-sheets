@@ -10,17 +10,6 @@ function readings(sheet, metric) {
     }));
 }
 
-// function draw(id, type, unit, datasets) {
-//   new Chart(document.getElementById(id), {
-//     type,
-//     data: { datasets },
-//     options: {
-//       parsing: { xAxisKey: 'date', yAxisKey: 'value' },
-//       scales: { y: { beginAtZero: true, title: { display: true, text: unit } } },
-//     },
-//   });
-// }
-
 function draw(id, type, unit, datasets, xAxisKey = 'date') {
   new Chart(document.getElementById(id), {
     type,
@@ -72,6 +61,21 @@ for (const sheet of sheets) {
     if (value !== null) stepsByDate.get(date).push(value);
   }
 }
+
+const dates = [...stepsByDate.keys()].sort();
+const totals = [];
+const means = [];
+
+for (const date of dates) {
+  const values = stepsByDate.get(date);
+  const sum = values.reduce((total, value) => total + value, 0);
+  totals.push({ date, value: values.length ? sum : null });
+  means.push({ date, value: values.length ? sum / values.length : null });
+}
+
+draw('total', 'bar', 'Steps', [{ label: 'Class total', data: totals }]);
+draw('mean', 'line', 'Steps', [{ label: 'Mean per participant', data: means }]);
+
   const screenTimeByDate = new Map();
 for (const sheet of sheets) {
   for (const { date, value } of readings(sheet, 'screen_total_min')) {
